@@ -45,7 +45,7 @@ function niceMax(v) {
   return p * 0.75 >= m ? p * 0.75 : p;
 }
 
-function drawRiver(now) {
+function paint(now) {
   const dpr = devicePixelRatio || 1;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
@@ -63,7 +63,8 @@ function drawRiver(now) {
   const maxD = niceMax(Math.max(...river.map(p => p.d)));
   const step = w / (N - 2);
   // yeni örnek sağdan girip bir saniyede yerine kayar
-  const slide = reduceMotion ? 0 : Math.max(0, 1 - (now - tickAt) / 1000);
+  // rAF zaman damgası tickAt'tan biraz eski olabilir: oranı 0–1 aralığında tut
+  const slide = reduceMotion ? 0 : Math.min(1, Math.max(0, 1 - (now - tickAt) / 1000));
   const x = i => w - (N - 1 - i) * step + slide * step;
 
   function band(val, max, dir, color) {
@@ -106,10 +107,9 @@ function drawRiver(now) {
   ctx.fillText(size(maxD) + '/s', w - 4, h - 6);
   ctx.textAlign = 'left';
   ctx.fillText('2 dk önce', 4, h - 6);
-
-  requestAnimationFrame(drawRiver);
 }
-requestAnimationFrame(drawRiver);
+function frame(now) { paint(now); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
 
 /* ---------- canlı uygulama listesi ---------- */
 function meter(el, bytes) {
@@ -291,6 +291,7 @@ function onTick(t) {
   river.shift();
   river.push({ d: t.down, u: t.up });
   tickAt = performance.now();
+  paint(tickAt); // çerçeve döngüsü seyrek çalışsa da (arka plan, headless) grafik güncel kalsın
   meter($('#down'), t.down);
   meter($('#up'), t.up);
   const sd = t.apps.reduce((s, a) => s + a.totDown, 0), su = t.apps.reduce((s, a) => s + a.totUp, 0);

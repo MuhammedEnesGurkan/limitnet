@@ -98,6 +98,7 @@ static class SelfTest
                 }
             }
 
+            if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("kural denemesi yalnızca Windows'ta (güvenlik duvarı/QoS)");
             var done = new ManualResetEventSlim();
             string? toast = null;
             void Rule(string json) { done.Reset(); engine.Handle(json, t => { toast = t; done.Set(); }); done.Wait(TimeSpan.FromMinutes(1)); }

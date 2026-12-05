@@ -163,7 +163,14 @@ sealed class Engine : IDisposable
                 if (string.IsNullOrEmpty(id)) return null;
                 // arayüzden gelen değerler: negatif/absürt hızları kırp (1 TB/s üst sınır)
                 long Clamp(string k) => Math.Clamp((long?)m[k] ?? 0, 0, 1L << 40);
-                var rule = new Rule(Clamp("up"), Clamp("down"), (bool?)m["block"] ?? false);
+                // bu sistemin uygulayamadığı kısmı kaydetme: "uygulandı" deyip hiçbir şey yapmamak yanıltıcı olur
+                var caps = cap.Caps;
+                var rule = new Rule(caps.Up ? Clamp("up") : 0, caps.Down ? Clamp("down") : 0, caps.Block && ((bool?)m["block"] ?? false));
+                if (!caps.Up && !caps.Down && !caps.Block)
+                {
+                    send(JsonSerializer.Serialize(new { type = "toast", text = "Bu sistemde limit ve engelleme henüz yok", ok = false }, Json));
+                    return null;
+                }
                 lock (gate)
                 {
                     if (rule == new Rule()) rules.Remove(id); else rules[id] = rule;

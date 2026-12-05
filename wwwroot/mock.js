@@ -37,7 +37,11 @@ if (typeof window.external?.sendMessage !== 'function') {
   window.akisBridge = {
     on: h => handlers.push(h),
     send(m) {
-      if (m.type === 'ready') setInterval(tick, 1000);
+      if (m.type === 'ready') {
+        setInterval(tick, 1000);
+        // #demo: README ekran görüntüsü için ilk satırı açık göster
+        if (location.hash === '#demo') setTimeout(() => document.querySelector('.app-main')?.click(), 3000);
+      }
       if (m.type === 'rule') {
         const a = apps.find(x => x.id === m.id);
         a.rule = m.up || m.down || m.block ? { up: m.up, down: m.down, block: m.block } : null;
